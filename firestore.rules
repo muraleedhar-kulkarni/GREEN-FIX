@@ -1,0 +1,304 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ============ Global Helpers ============
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin rights granted ONLY to the configured ADMIN_UID (no email_verified required)
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.uid == 'IR9PuuQKVFh5zl6GFcsloKHzFUH3';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReportId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[0-9]+-[a-z0-9]+$');
+    }
+
+    function isValidSha256Hex(h) {
+      return h is string && h.size() == 64 && h.matches('^[0-9a-f]{64}$');
+    }
+
+    function isOwnVoteId(voteId) {
+      let parts = voteId.split('_');
+      return parts.size() == 2 && isValidReportId(parts[0]) && parts[1] == request.auth.uid;
+    }
+
+    function isValidCategory(t) {
+      return t in [
+        'Overflowing bin',
+        'Dirty washroom',
+        'Water leak',
+        'Unnecessary lights',
+        'Broken furniture or fixture',
+        'Electrical hazard',
+        'Wi-Fi or lab computer',
+        'Other'
+      ];
+    }
+
+    function isValidPhoto(photo) {
+      return photo is string
+        && photo.size() <= 275000
+        && (
+          photo == ''
+          || (photo.size() >= 23 && photo[0:23] == 'data:image/jpeg;base64,')
+          || (photo.size() >= 23 && photo[0:23] == 'data:image/webp;base64,')
+          || (photo.size() >= 22 && photo[0:22] == 'data:image/png;base64,')
+        );
+    }
+
+    // Strict schema blueprint matching firebase-blueprint.json verbatim (no PII fields)
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'custom', 'place', 'note', 'urgency', 'status', 'votes', 'time', 'done'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'custom', 'place', 'note', 'urgency', 'status', 'votes', 'time', 'done'
+        ])
+        && isValidReportId(data.id)
+        && data.type is string && isValidCategory(data.type)
+        && data.custom is string && data.custom.size() <= 60
+        && (data.type != 'Other' || data.custom.size() >= 1)
+        && data.place is string && data.place.size() >= 1 && data.place.size() <= 80
+        && data.note is string && data.note.size() <= 300
+        && data.urgency is int && data.urgency in [1, 2, 3]
+        && data.status is int && data.status in [0, 1, 2]
+        && data.votes is int && data.votes >= 0
+        && data.time is int && data.time > 0
+        && data.done is int && data.done >= 0;
+    }
+
+    function isValidVote(data) {
+      return data.keys().hasAll(['uid', 'reportId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'reportId', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && isValidReportId(data.reportId)
+        && data.createdAt == request.time;
+    }
+
+    function isValidLostFoundItem(data) {
+      return data.keys().hasAll([
+          'id', 'kind', 'itemName', 'place', 'photo', 'question', 'contact', 'status', 'time', 'done'
+        ])
+        && data.keys().hasOnly([
+          'id', 'kind', 'itemName', 'place', 'photo', 'question', 'contact', 'status', 'time', 'done'
+        ])
+        && isValidReportId(data.id)
+        && data.kind in ['lost', 'found']
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 80
+        && data.place is string && data.place.size() >= 1 && data.place.size() <= 80
+        && isValidPhoto(data.photo)
+        && data.question is string && data.question.size() <= 160
+        && data.contact is string && data.contact.size() <= 200
+        && (
+          (data.kind == 'lost' && data.question == '' && data.contact.size() >= 1)
+          || (data.kind == 'found' && data.question.size() >= 1 && data.contact == '')
+        )
+        && data.status is int && data.status in [0, 1]
+        && data.time is int && data.time > 0
+        && data.done is int && data.done >= 0;
+    }
+
+    function isValidLostFoundSecret(data) {
+      return data.keys().hasAll(['itemId', 'answerHash'])
+        && data.keys().hasOnly(['itemId', 'answerHash'])
+        && isValidReportId(data.itemId)
+        && isValidSha256Hex(data.answerHash);
+    }
+
+    function isValidLostFoundClaim(data) {
+      return data.keys().hasAll(['itemId', 'contact'])
+        && data.keys().hasOnly(['itemId', 'contact'])
+        && isValidReportId(data.itemId)
+        && data.contact is string && data.contact.size() >= 1 && data.contact.size() <= 200;
+    }
+
+    function isValidEpochNow(ms) {
+      return ms <= request.time.toMillis() + 300000
+        && ms >= request.time.toMillis() - 300000;
+    }
+
+    function isVoteAction(reportId) {
+      let votePath = /databases/$(database)/documents/votes/$(reportId + '_' + request.auth.uid);
+      return isSignedIn()
+        && existing().status < 2
+        && incoming().diff(existing()).affectedKeys().hasOnly(['votes'])
+        && incoming().votes == existing().votes + 1
+        && !exists(votePath)
+        && existsAfter(votePath);
+    }
+
+    function isAdminStatusAction() {
+      return isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'done'])
+        && (
+          (existing().status == 0 && incoming().status == 1 && incoming().done == 0)
+          || (
+            existing().status == 1
+            && incoming().status == 2
+            && incoming().done >= existing().time
+            && isValidEpochNow(incoming().done)
+          )
+        );
+    }
+
+    // ============ Connection Check ============
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // ============ Reports Collection ============
+    match /reports/{reportId} {
+      // Public read access (no PII stored in report documents)
+      allow get: if isValidReportId(reportId);
+      allow list: if resource.data.status in [0, 1, 2];
+
+      // Authenticated users (including anonymous sessions) can create valid reports
+      allow create: if isSignedIn()
+        && isValidReportId(reportId)
+        && isValidReport(incoming())
+        && incoming().id == reportId
+        && incoming().status == 0
+        && incoming().votes == 0
+        && incoming().done == 0
+        && isValidEpochNow(incoming().time);
+
+      // Action-based update: atomic +1 vote (anonymous or admin) OR admin step transition
+      allow update: if isSignedIn()
+        && isValidReportId(reportId)
+        && isValidReport(incoming())
+        && incoming().id == existing().id
+        && incoming().time == existing().time
+        && (isVoteAction(reportId) || isAdminStatusAction());
+
+      // Only admin can delete reports
+      allow delete: if isAdmin() && isValidReportId(reportId);
+    }
+
+    // ============ Votes Collection (one vote per user/session per report) ============
+    match /votes/{voteId} {
+      // Users can only read/probe their own vote markers
+      allow get: if isSignedIn()
+        && isValidId(voteId)
+        && isOwnVoteId(voteId)
+        && (resource == null || existing().uid == request.auth.uid);
+      allow list: if isSignedIn()
+        && resource.data.uid == request.auth.uid;
+
+      // Vote marker creation must be atomic with reports/{reportId}.votes +1
+      allow create: if isSignedIn()
+        && isValidId(voteId)
+        && isValidVote(incoming())
+        && incoming().uid == request.auth.uid
+        && voteId == incoming().reportId + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/reports/$(incoming().reportId))
+        && get(/databases/$(database)/documents/reports/$(incoming().reportId)).data.status < 2
+        && getAfter(/databases/$(database)/documents/reports/$(incoming().reportId)).data.votes
+           == get(/databases/$(database)/documents/reports/$(incoming().reportId)).data.votes + 1;
+
+      allow update, delete: if false;
+    }
+
+    // ============ Lost and Found Public Collection ============
+    match /lostFound/{itemId} {
+      // Public read (Found items never store contact info or secret answers here)
+      allow get: if isValidReportId(itemId);
+      allow list: if resource.data.status in [0, 1];
+
+      // Anonymous or signed-in users can post valid Lost or Found items
+      allow create: if isSignedIn()
+        && isValidReportId(itemId)
+        && isValidLostFoundItem(incoming())
+        && incoming().id == itemId
+        && incoming().status == 0
+        && incoming().done == 0
+        && isValidEpochNow(incoming().time)
+        && (
+          incoming().kind == 'lost'
+          || existsAfter(/databases/$(database)/documents/lostFoundSecrets/$(itemId))
+        );
+
+      // Only admin can mark an item Returned (0 -> 1)
+      allow update: if isAdmin()
+        && isValidReportId(itemId)
+        && isValidLostFoundItem(incoming())
+        && incoming().id == existing().id
+        && incoming().time == existing().time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'done'])
+        && existing().status == 0
+        && incoming().status == 1
+        && incoming().done >= existing().time
+        && isValidEpochNow(incoming().done);
+
+      // Only admin can delete items
+      allow delete: if isAdmin() && isValidReportId(itemId);
+    }
+
+    // ============ Lost and Found Private Secret Index (admin-only read/delete) ============
+    match /lostFoundSecrets/{itemId} {
+      allow get: if isAdmin() && isValidReportId(itemId);
+      allow list: if false;
+
+      // Created atomically alongside the Found item and its answerHash claim doc
+      allow create: if isSignedIn()
+        && isValidReportId(itemId)
+        && isValidLostFoundSecret(incoming())
+        && incoming().itemId == itemId
+        && !exists(/databases/$(database)/documents/lostFound/$(itemId))
+        && getAfter(/databases/$(database)/documents/lostFound/$(itemId)).data.kind == 'found'
+        && getAfter(/databases/$(database)/documents/lostFound/$(itemId)).data.contact == ''
+        && existsAfter(/databases/$(database)/documents/lostFoundSecrets/$(itemId)/claims/$(incoming().answerHash));
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidReportId(itemId);
+
+      // Private collection info gated strictly by matching SHA-256 answerHash
+      match /claims/{answerHash} {
+        allow get: if isValidReportId(itemId)
+          && isValidSha256Hex(answerHash)
+          && (
+            isAdmin()
+            || (
+              exists(/databases/$(database)/documents/lostFoundSecrets/$(itemId))
+              && answerHash == get(/databases/$(database)/documents/lostFoundSecrets/$(itemId)).data.answerHash
+            )
+          );
+        allow list: if false;
+
+        allow create: if isSignedIn()
+          && isValidReportId(itemId)
+          && isValidSha256Hex(answerHash)
+          && isValidLostFoundClaim(incoming())
+          && incoming().itemId == itemId
+          && !exists(/databases/$(database)/documents/lostFound/$(itemId))
+          && getAfter(/databases/$(database)/documents/lostFound/$(itemId)).data.kind == 'found'
+          && getAfter(/databases/$(database)/documents/lostFound/$(itemId)).data.contact == ''
+          && getAfter(/databases/$(database)/documents/lostFoundSecrets/$(itemId)).data.answerHash == answerHash;
+
+        allow update: if false;
+        allow delete: if isAdmin() && isValidReportId(itemId) && isValidSha256Hex(answerHash);
+      }
+    }
+  }
+}

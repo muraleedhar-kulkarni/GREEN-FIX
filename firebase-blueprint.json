@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "Report": {
+      "title": "Report",
+      "description": "A campus environmental complaint shared across all GreenFix users.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "Unique report identifier matching the Firestore document ID."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Overflowing bin",
+            "Dirty washroom",
+            "Water leak",
+            "Unnecessary lights",
+            "Broken furniture or fixture",
+            "Electrical hazard",
+            "Wi-Fi or lab computer",
+            "Other"
+          ],
+          "description": "Problem category selected from the GreenFix category list."
+        },
+        "custom": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Custom problem description required when type is Other."
+        },
+        "place": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Campus location where the problem was spotted."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional additional details describing the problem."
+        },
+        "urgency": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Urgency level: 1 Normal, 2 High, 3 Dangerous."
+        },
+        "status": {
+          "type": "integer",
+          "enum": [0, 1, 2],
+          "description": "Workflow status: 0 Reported, 1 In progress, 2 Resolved."
+        },
+        "votes": {
+          "type": "integer",
+          "description": "Count of unique users/sessions who tapped I see this too."
+        },
+        "time": {
+          "type": "integer",
+          "description": "Unix epoch milliseconds when the report was created."
+        },
+        "done": {
+          "type": "integer",
+          "description": "Unix epoch milliseconds when resolved, or 0 while open."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "custom",
+        "place",
+        "note",
+        "urgency",
+        "status",
+        "votes",
+        "time",
+        "done"
+      ]
+    },
+    "Vote": {
+      "title": "Vote",
+      "description": "Tracks that a specific anonymous or admin session has supported a report once.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the supporter."
+        },
+        "reportId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "ID of the report being supported."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the support vote was recorded."
+        }
+      },
+      "required": ["uid", "reportId", "createdAt"]
+    },
+    "LostFoundItem": {
+      "title": "LostFoundItem",
+      "description": "Public campus lost or found listing. Found items never store contact info or secret answers here.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "Unique item identifier matching the Firestore document ID."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["lost", "found"],
+          "description": "Whether the item is lost or found."
+        },
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Short name of the lost or found item."
+        },
+        "place": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Where the item was lost or found."
+        },
+        "photo": {
+          "type": "string",
+          "maxLength": 275000,
+          "description": "Optional compressed image data URL under 200 KB binary, or empty string."
+        },
+        "question": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Secret verification question required for Found items; empty for Lost items."
+        },
+        "contact": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Return contact info for Lost items only; always empty for Found items."
+        },
+        "status": {
+          "type": "integer",
+          "enum": [0, 1],
+          "description": "0 Open, 1 Returned."
+        },
+        "time": {
+          "type": "integer",
+          "description": "Unix epoch milliseconds when posted."
+        },
+        "done": {
+          "type": "integer",
+          "description": "Unix epoch milliseconds when marked returned, or 0 while open."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "itemName",
+        "place",
+        "photo",
+        "question",
+        "contact",
+        "status",
+        "time",
+        "done"
+      ]
+    },
+    "LostFoundSecret": {
+      "title": "LostFoundSecret",
+      "description": "Private verification hash for a Found item, readable only by the admin.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "Associated Found item ID."
+        },
+        "answerHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 hash of the normalized secret answer."
+        }
+      },
+      "required": ["itemId", "answerHash"]
+    },
+    "LostFoundClaim": {
+      "title": "LostFoundClaim",
+      "description": "Private collection info for a Found item, gated by matching answerHash in firestore.rules.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "Associated Found item ID."
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Private contact/collection instructions revealed only when answerHash matches."
+        }
+      },
+      "required": ["itemId", "contact"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Publicly readable campus environmental complaints; anonymous creation, atomic one-per-session vote increment, admin-only status transitions and deletion."
+    },
+    "/votes/{voteId}": {
+      "schema": { "$ref": "#/entities/Vote" },
+      "description": "Per-session vote markers keyed as {reportId}_{uid} so each user/session can support each open report at most once atomically."
+    },
+    "/lostFound/{itemId}": {
+      "schema": { "$ref": "#/entities/LostFoundItem" },
+      "description": "Publicly readable lost and found listings without Found item collection info or secret answers."
+    },
+    "/lostFoundSecrets/{itemId}": {
+      "schema": { "$ref": "#/entities/LostFoundSecret" },
+      "description": "Admin-only SHA-256 hash index for Found item secret verification."
+    },
+    "/lostFoundSecrets/{itemId}/claims/{answerHash}": {
+      "schema": { "$ref": "#/entities/LostFoundClaim" },
+      "description": "Private collection instructions unlocked only via exact answerHash get verified in firestore.rules (list forbidden)."
+    }
+  }
+}

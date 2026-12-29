@@ -1,0 +1,6 @@
+{
+  "name": "GreenFix",
+  "description": "GreenFix is a campus environmental complaint tracker for MIT Academy of Engineering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

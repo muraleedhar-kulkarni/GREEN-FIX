@@ -1,0 +1,668 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GreenFix</title>
+<meta name="claude:search" content="GreenFix is a campus environmental complaint tracker with a photo hero that slides between two campus pictures and a college logo in the middle. Visitors report overflowing bins, dirty washrooms, water leaks and lights left on, add their support to existing reports, and follow each one until it is resolved. White framed page with blue square controls, a category strip, status tabs with a live chart, a report form and a filterable list. Also known as a college Environmental Studies project site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300..500&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: a white framed page on a grey ground. A photo hero slides sideways with the college logo card fixed in its centre; below it sharp-cornered panels, blue square controls and one live status chart. */
+:root{
+  --blue:#2b8bf2;--blue-d:#1f78dc;
+  --ink:#14161c;--soft:#555963;--mute:#7b7f8a;--line:#e6e7ea;--line-2:#d3d6dc;
+  --paper:#fff;--frame:#bdbdbd;
+  --green:#12804f;--green-t:#e5f4ec;
+  --amber:#b86e00;--amber-t:#fff2dc;
+  --red:#b3261e;--red-t:#fdebe9;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --sans:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --serif:"Newsreader","Iowan Old Style",Georgia,serif;
+  --pad:clamp(16px,1.25vw,20px);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--frame);scroll-behavior:smooth}
+body{margin:0;background:var(--frame);color:var(--ink);font:400 16px/1.5 var(--sans);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+[hidden]{display:none!important}
+figure,ul,p{margin:0}
+ul{padding:0;list-style:none}
+img{display:block}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hero :focus-visible,.band :focus-visible{outline-color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.page{max-width:1480px;margin:0 auto;background:var(--paper);padding:6px;overflow:hidden}
+
+/* ---------- hero: sliding photos ---------- */
+.hero{position:relative;height:clamp(440px,46.6vw,calc(100svh - 12px));min-height:440px;overflow:hidden;background:#3c8be0;isolation:isolate;touch-action:pan-y}
+.slide{position:absolute;inset:0;overflow:hidden;transform:translateX(100%);will-change:transform}
+.slide img{position:absolute;top:0;left:-12%;width:124%;height:100%;object-fit:cover;will-change:transform}
+.shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,24,52,.55) 0%,rgba(6,24,52,.12) 30%,rgba(6,24,52,.16) 62%,rgba(6,24,52,.55) 100%)}
+.nav{position:absolute;left:14px;right:14px;top:16px;display:flex;justify-content:space-between;align-items:center;z-index:4;pointer-events:none}
+.nav>*{pointer-events:auto}
+.brand{position:relative;display:flex;align-items:center;justify-content:space-between;width:min(344px,56vw);height:52px;padding:0 3px 0 18px;background:#fff;font:500 22px/1 var(--sans);letter-spacing:-.03em;box-shadow:0 10px 30px -18px rgba(10,40,90,.6)}
+.brand>span{display:flex;align-items:center;gap:9px}
+.brand svg{width:20px;height:20px;color:var(--green)}
+.menu{width:46px;height:46px;background:var(--blue);display:grid;place-items:center;transition:background .25s}
+.menu:hover{background:var(--blue-d)}
+.menu i{display:block;width:22px;height:8px;border-top:1.5px solid #fff;border-bottom:1.5px solid #fff;transition:height .3s var(--ease)}
+.menu:hover i,.menu[aria-expanded=true] i{height:12px}
+.mpanel{position:absolute;left:0;top:calc(100% + 6px);width:100%;background:#fff;box-shadow:0 24px 50px -24px rgba(10,40,90,.55);display:none}
+.mpanel.open{display:block}
+.mpanel a{display:block;padding:15px 18px;font:500 16px/1 var(--sans);letter-spacing:-.02em;border-top:1px solid var(--line)}
+.mpanel a:first-child{border-top:0}
+.mpanel a:hover{background:#f3f8fe;color:var(--blue-d)}
+.acts{display:flex;align-items:center;gap:32px;color:#fff;font:500 16px/1 var(--sans)}
+.acts a:first-child{text-shadow:0 1px 10px rgba(0,40,110,.55)}
+.btn{display:inline-grid;place-items:center;height:52px;padding:0 32px;background:var(--blue);color:#fff;font:500 16px/1 var(--sans);transition:background .25s,color .25s,box-shadow .25s}
+.btn:hover{background:var(--blue-d)}
+.btn .sm{display:none}
+.btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue-d)}
+.mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;width:min(500px,86%);pointer-events:none;animation:markIn 1s var(--ease) .15s both}
+.mark-card{width:100%;background:#fff;padding:clamp(18px,2.6vw,30px) clamp(20px,3vw,40px);box-shadow:0 34px 70px -30px rgba(4,20,60,.8)}
+.mark-card img{width:100%;height:auto}
+.mark p{color:#fff;font:500 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 10px rgba(0,30,90,.7);text-align:center}
+.ctl{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.ctl>*{pointer-events:auto}
+.prog{display:flex;align-items:center;gap:14px;color:#fff;font:500 12px/1 var(--sans);letter-spacing:.14em;text-shadow:0 1px 10px rgba(0,30,90,.7)}
+.dots{display:flex;gap:8px}
+.dots button{position:relative;width:clamp(40px,6vw,72px);height:20px}
+.dots button::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:rgba(255,255,255,.4)}
+.dots button i{position:absolute;left:0;top:9px;width:100%;height:2px;background:#fff;transform-origin:0 50%;transform:scaleX(var(--f,0))}
+.arrows{display:flex;gap:6px}
+.sq{width:46px;height:46px;background:var(--blue);display:grid;place-items:center;color:#fff;transition:background .25s}
+.sq:hover{background:var(--blue-d)}
+.sq svg{width:18px;height:18px}
+@keyframes markIn{from{opacity:0;transform:translate(-50%,calc(-50% + 18px))}}
+
+/* ---------- intro ---------- */
+.intro{padding:46px var(--pad) 40px;text-align:center}
+.used{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--soft);font-size:17px;letter-spacing:-.02em}
+.used::before,.used::after{content:"";width:78px;height:1px;background:linear-gradient(90deg,transparent,var(--line))}
+.used::after{transform:scaleX(-1)}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--green);animation:ping 2.4s ease-out infinite}
+.used b{font-weight:400;padding-left:14px;border-left:1px solid #cfd1d6}
+h1,h2{margin:0;font-family:var(--serif);font-weight:340;letter-spacing:-.045em;text-wrap:balance}
+h1{margin-top:22px;font-size:clamp(40px,4.7vw,68px);line-height:.92}
+h2{font-size:clamp(34px,3.75vw,54px);line-height:1.02;max-width:8.7em}
+.ln{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
+.ln>span{display:inline-block;transition:transform 1s var(--ease)}
+.js .ln>span{transform:translateY(105%)}
+.ln:nth-child(2)>span{transition-delay:.09s}
+.js .in .ln>span{transform:none}
+.lead2,.lead{color:var(--soft);font-size:17.5px;line-height:1.55;letter-spacing:-.02em}
+.lead2{margin:24px auto 0;max-width:33em}
+.lead{margin-top:16px;max-width:27.5em}
+.cta-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(18,128,79,.45)}70%,100%{box-shadow:0 0 0 9px rgba(18,128,79,0)}}
+
+/* ---------- category strip ---------- */
+.logos{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -6px;overflow:hidden;display:flex}
+.logos ul{display:flex;flex:none;animation:mq 34s linear infinite}
+.logos:hover ul{animation-play-state:paused}
+.logos li{flex:none;width:224.5px;height:67px;display:flex;align-items:center;justify-content:center;gap:10px;border-right:1px solid var(--line);color:#8d9097;font:500 18px/1 var(--sans);letter-spacing:-.03em;cursor:pointer;transition:color .3s,background .3s}
+.logos li:hover{color:var(--ink);background:#f6f7f9}
+.logos svg{width:22px;height:22px;flex:none}
+@keyframes mq{to{transform:translateX(-100%)}}
+
+/* ---------- reveal ---------- */
+.rv{transition:opacity .8s ease,transform 1s var(--ease);transition-delay:var(--d,0s)}
+.js .rv{opacity:0;transform:translateY(26px)}
+.js .in .rv,.js .rv.in{opacity:1;transform:none}
+
+/* ---------- status (tabs + chart) ---------- */
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,43.5%);gap:clamp(24px,6vw,150px);align-items:stretch;padding:clamp(70px,10.4vw,150px) var(--pad) clamp(60px,8vw,120px)}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);max-width:580px;height:52px;padding:6px;background:var(--blue)}
+.tabs::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/4);background:#fff;transform:translateX(calc(var(--i,0)*100%));transition:transform .55s var(--ease)}
+.tabs::after{content:"";position:absolute;left:6px;bottom:0;height:2px;width:calc((100% - 12px)/4);background:rgba(255,255,255,.9);transform-origin:0 50%;transform:translateX(calc(var(--i,0)*100%)) scaleX(var(--p,0))}
+.tabs button{position:relative;z-index:1;color:#fff;font:400 14px/1 var(--sans);transition:color .3s}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:500}
+.copy{display:flex;flex-direction:column}
+.feat h2{margin-top:44px}
+.sw{transition:opacity .35s ease,transform .5s var(--ease),filter .4s ease}
+.swap .sw{opacity:0;transform:translateY(14px);filter:blur(6px)}
+.list{margin:auto 0 0;padding:60px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:26px 0}
+.list li{display:grid;grid-template-columns:32px minmax(0,1fr);font-size:16.5px;letter-spacing:-.02em}
+.list svg{width:15px;height:15px;margin-top:5px;color:var(--blue)}
+.list b{display:block;font-weight:500;overflow-wrap:anywhere}
+.list span{color:#8b8e97;font-size:15px}
+.art{position:relative;min-height:clamp(340px,37.5vw,540px);overflow:hidden;background:#3c8be0;perspective:900px}
+.art img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:50% 55%;transform:translate3d(calc(var(--mx,0)*-10px),calc(var(--my,0)*-8px),0) scale(1.02);transition:transform .9s var(--ease)}
+.chart{position:absolute;right:4.6%;top:5.6%;width:58%;max-width:360px;padding:11px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.5);border-radius:10px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 30px 50px -30px rgba(0,30,80,.6);transform:translate3d(calc(var(--mx,0)*14px),calc(var(--my,0)*10px),0) rotateY(calc(var(--mx,0)*-5deg)) rotateX(calc(var(--my,0)*4deg));transition:transform .9s var(--ease)}
+.chart>div{position:relative;background:#fff;border-radius:5px;padding:14px 14px 12px}
+.bars{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:124px}
+.bars i{position:relative;display:block;height:calc(var(--h,5)*1%);background:#e9e9eb;border-radius:5px;transition:height .9s var(--ease),background .4s}
+.bars i.on{background:var(--blue)}
+.bars i.on::before{content:"";position:absolute;left:50%;top:var(--dot,18%);width:5px;height:5px;margin:-2.5px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:9px 2px 0 -1.5px #fff}
+.dash{position:absolute;left:14px;right:14px;top:calc(14px + 124px*var(--y,.5));border-top:1px dashed rgba(43,139,242,.8);pointer-events:none;transition:top .9s var(--ease),opacity .4s}
+.tag{position:absolute;left:14px;top:calc(14px + 124px*var(--y,.5));transform:translateY(-50%);padding:5px 10px;border-radius:20px;background:var(--blue);color:#fff;font:500 10.5px/1 var(--sans);white-space:nowrap;transition:top .9s var(--ease)}
+.empty .dash{opacity:0}
+.days{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:11px;text-align:center;font:400 9.5px/1 var(--sans);color:#3a3d45}
+
+/* ---------- report form ---------- */
+.rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,56%);gap:clamp(24px,6vw,110px);padding:clamp(56px,8vw,110px) var(--pad);border-top:1px solid var(--line)}
+.tips{margin-top:34px;max-width:30em}
+.tips li{padding:15px 0;border-top:1px solid var(--line);color:var(--soft);font-size:16px;letter-spacing:-.015em}
+.tips li:last-child{border-bottom:1px solid var(--line)}
+.tips b{color:var(--ink);font-weight:500}
+.panel{background:#fff;border:1px solid var(--line-2);padding:clamp(18px,2.6vw,34px);align-self:start}
+form{display:grid;gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fld{display:grid;gap:7px;min-width:0;font:500 13.5px/1.2 var(--sans);color:#3a3d45}
+input,select,textarea{width:100%;min-width:0;height:48px;padding:0 14px;background:#fff;color:var(--ink);border:1px solid #d3d6dc;border-radius:0;font:400 16px/1.3 var(--sans);letter-spacing:-.01em;transition:border-color .2s,box-shadow .2s}
+textarea{height:auto;min-height:100px;padding:12px 14px;line-height:1.45;resize:vertical}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%2314161c' stroke-width='1.6'><path d='m1 1.5 5 5 5-5'/></svg>");background-repeat:no-repeat;background-position:right 14px center}
+input::placeholder,textarea::placeholder{color:#9a9ea8}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,139,242,.2)}
+form .btn{justify-self:start;min-width:180px}
+form .btn:disabled{opacity:.6;cursor:default}
+#msg{min-height:1.4em;font-size:14.5px;color:var(--soft)}
+
+/* ---------- reports list ---------- */
+.reps{padding:clamp(56px,8vw,110px) var(--pad);border-top:1px solid var(--line)}
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.rhead select{width:auto;min-width:170px}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools input{flex:1 1 240px;width:auto}
+.tools select{flex:1 1 180px;width:auto}
+.tools .btn{height:48px;padding:0 22px}
+#mode{margin:14px 0 6px;color:var(--mute);font-size:14px}
+.item{position:relative;background:#fff;border:1px solid var(--line);padding:18px 20px 18px 25px;margin-top:10px;overflow-wrap:anywhere;transition:translate .25s var(--ease),box-shadow .25s,border-color .25s}
+.item::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--amber)}
+.item.s1::before{background:var(--blue)}
+.item.s2::before{background:var(--green)}
+.item:hover{translate:0 -2px;box-shadow:0 14px 30px -22px rgba(10,40,90,.55);border-color:var(--line-2)}
+.item.new{animation:rise .5s both}
+.item.hot{box-shadow:0 0 0 1px var(--red)}
+.item.hot{animation:pulse 2.2s infinite}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.item strong{font:500 18px/1.3 var(--sans);letter-spacing:-.02em}
+.chip{flex:none;padding:5px 10px;font:500 12px/1 var(--sans);letter-spacing:0;background:var(--amber-t);color:#8a5200}
+.chip.c1{background:#e7f1fe;color:#1a5fb4}
+.chip.c2{background:var(--green-t);color:#0e6b42}
+.note{margin-top:8px;color:var(--soft);font-size:16px}
+.meta{margin-top:10px;color:var(--mute);font-size:13.5px}
+.meta .dng{color:var(--red);font-weight:600}
+.meta .hi{color:var(--amber);font-weight:600}
+.item .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sbtn{height:40px;padding:0 16px;font:500 14px/1 var(--sans);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2);transition:background .25s,color .25s,box-shadow .25s}
+.sbtn:hover:enabled{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue-d)}
+.sbtn.pri{background:var(--blue);color:#fff;box-shadow:none}
+.sbtn.pri:hover:enabled{background:var(--blue-d);color:#fff;box-shadow:none}
+.sbtn:disabled{opacity:.6;cursor:default}
+.none{margin-top:10px;padding:34px 20px;border:1px dashed var(--line-2);text-align:center;color:var(--soft)}
+.none a{color:var(--blue-d);font-weight:500;border-bottom:1px solid currentColor}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pulse{50%{box-shadow:0 0 0 1px var(--red),0 0 0 6px rgba(179,38,30,.16)}}
+
+/* ---------- band ---------- */
+.band{position:relative;margin:14px var(--pad);min-height:clamp(400px,36vw,540px);overflow:hidden;background:#0a1020;isolation:isolate;color:#fff}
+.band .bgimg{position:absolute;top:0;left:-6%;width:112%;height:100%;object-fit:cover;z-index:0;animation:drift 38s ease-in-out infinite alternate}
+.band::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(6,22,58,.5),rgba(6,22,58,.78))}
+.in2{position:relative;z-index:2;min-height:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:clamp(22px,3.4vw,52px) clamp(20px,2.2vw,32px)}
+.band h2{max-width:9em;font-size:clamp(36px,4.4vw,64px);line-height:.98;text-shadow:0 2px 30px rgba(0,30,90,.45)}
+.band .row{align-items:flex-end;gap:24px}
+.why{max-width:36em}
+.why p{font-size:17px;line-height:1.5;text-shadow:0 1px 14px rgba(0,20,70,.6)}
+.sdg{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sdg li{padding:8px 12px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);font:500 13px/1.2 var(--sans)}
+.band .btn{background:#fff;color:var(--ink)}
+.band .btn:hover{background:var(--blue);color:#fff}
+@keyframes drift{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px var(--pad) 12px;color:var(--mute);font-size:13.5px}
+
+@media (max-width:860px){
+  .acts a:first-child{display:none}
+  .btn{height:46px;padding:0 20px}
+  .brand{height:46px}
+  .menu{width:40px;height:40px}
+  .feat,.rep{grid-template-columns:1fr}
+  .art{order:-1}
+  .list{padding-top:36px}
+  .logos li{width:190px}
+  .used::before,.used::after{width:26px}
+  .used{font-size:15px;gap:10px}
+}
+@media (max-width:560px){
+  .btn .lg{display:none}.btn .sm{display:inline}
+  .brand{width:auto;gap:14px}
+  .list{grid-template-columns:1fr}
+  .tabs button{font-size:12.5px}
+  .chart{width:70%}
+  .two{grid-template-columns:1fr}
+  .used{flex-wrap:wrap;row-gap:6px}
+  .used::before,.used::after{display:none}
+  .used b{border-left:0;padding-left:0}
+  .mark p{font-size:10px}
+  form .btn{justify-self:stretch}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01s!important}
+  .js .rv{opacity:1!important;transform:none!important}
+  .js .ln>span{transform:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+
+<div class="page">
+  <header class="hero" id="top" role="group" aria-roledescription="carousel" aria-label="Campus photos">
+    <div id="slides">
+      <figure class="slide" style="transform:none" aria-label="Photo 1 of 2"><img src="img/campus-1.jpg" alt="Cream college building with arched entrance, green trees and a blue sky" fetchpriority="high" style="object-position:50% 58%"></figure>
+      <figure class="slide" aria-label="Photo 2 of 2" aria-hidden="true"><img src="img/campus-2.jpg" alt="Front of the D-Wing building with students walking across the forecourt" style="object-position:50% 42%"></figure>
+    </div>
+    <div class="shade"></div>
+    <nav class="nav" aria-label="Main">
+      <div class="brand">
+        <span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M3 17C3 8.5 8 3 17 3c0 9-5.5 14-14 14Z"/><path d="M3 17 11 9"/></svg>GreenFix</span>
+        <button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mpanel"><i></i></button>
+        <div class="mpanel" id="mpanel">
+          <a href="#report">Report a problem</a>
+          <a href="#status">Campus status</a>
+          <a href="#reports">All reports</a>
+          <a href="#why">Why it matters</a>
+        </div>
+      </div>
+      <div class="acts"><a href="#reports">View reports</a><a class="btn" href="#report"><span class="lg">Report a problem</span><span class="sm">Report</span></a></div>
+    </nav>
+    <div class="mark">
+      <div class="mark-card"><img src="img/logo.png" width="834" height="228" alt="MIT Academy of Engineering, an autonomous institute affiliated to Savitribai Phule Pune University"></div>
+      <p>GreenFix · Campus environment tracker</p>
+    </div>
+    <div class="ctl">
+      <div class="prog"><span id="count">01 / 02</span><div class="dots" id="dots"><button type="button" aria-label="Show photo 1"><i></i></button><button type="button" aria-label="Show photo 2"><i></i></button></div></div>
+      <div class="arrows">
+        <button class="sq" id="prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 3 5 9l6 6"/></svg></button>
+        <button class="sq" id="next" type="button" aria-label="Next photo"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 3 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <section class="intro" id="intro">
+    <div class="used"><i class="pulse"></i><span>Open to the whole campus</span><b id="usedLive">Loading reports…</b></div>
+    <h1><span class="ln"><span>Spot it. Report it.</span></span><span class="ln"><span>Watch it get fixed.</span></span></h1>
+    <p class="lead2 rv" style="--d:.2s">GreenFix tracks overflowing bins, dirty washrooms, water leaks and lights left on across campus. Send a report in under a minute, then follow it until it is resolved.</p>
+    <div class="cta-row rv" style="--d:.3s"><a class="btn" href="#report">Report a problem</a><a class="btn ghost" href="#reports">View reports</a></div>
+  </section>
+
+  <div class="logos" id="logos" role="group" aria-label="Kinds of problem you can report. Click one to see its reports."><ul id="logoset"></ul></div>
+
+  <section class="feat" id="status">
+    <div class="copy" id="copy">
+      <div class="tabs rv" role="tablist" aria-label="Report status" id="tabs">
+        <button role="tab" aria-selected="true" type="button">All</button><button role="tab" aria-selected="false" type="button">Reported</button><button role="tab" aria-selected="false" type="button">In progress</button><button role="tab" aria-selected="false" type="button">Resolved</button>
+      </div>
+      <div class="rv" style="--d:.08s">
+        <h2 class="sw" id="fh">The whole campus at a glance</h2>
+        <p class="lead sw" id="fp">No reports yet.</p>
+      </div>
+      <ul class="list sw rv" id="flist" style="--d:.2s">
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/></svg><div><b></b><span></span></div></li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13V8M8 13V3M13 13V6"/></svg><div><b></b><span></span></div></li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2.2 14.2 13H1.8z"/><path d="M8 6.5v3M8 11.2v.1"/></svg><div><b></b><span></span></div></li>
+        <li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.4 1.6"/></svg><div><b></b><span></span></div></li>
+      </ul>
+    </div>
+    <div class="art rv" id="art" style="--d:.1s">
+      <img alt="" src="img/campus-2.jpg">
+      <div class="chart empty" id="chart" role="img" aria-label="Reports by kind of problem"><div>
+        <div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="dash"></span><span class="tag" id="tag">No reports yet</span>
+        <div class="days" id="days"></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="rep" id="report">
+    <div class="rv">
+      <h2>Report a problem</h2>
+      <p class="lead">Tell us what you saw and where. Everyone on campus can see it and add their support.</p>
+      <ul class="tips">
+        <li><b>Name the exact place.</b> Block, floor and room help the fix happen faster.</li>
+        <li><b>Use Dangerous for real hazards</b> such as exposed wiring or flooding.</li>
+        <li><b>Already reported?</b> Tap “I see this too” on the existing report instead of sending a copy.</li>
+      </ul>
+    </div>
+    <div class="panel rv" style="--d:.1s">
+      <form id="form">
+        <label class="fld" for="type">Problem<select id="type"></select></label>
+        <label class="fld" id="otherBox" for="other" hidden>Describe the problem<input id="other" maxlength="60" placeholder="Stray dogs near the canteen"></label>
+        <div class="two">
+          <label class="fld" for="urgency">Urgency<select id="urgency"><option value="1">Normal</option><option value="2">High</option><option value="3">Dangerous</option></select></label>
+          <label class="fld" for="place">Location<input id="place" required maxlength="80" placeholder="Block B, second floor"></label>
+        </div>
+        <label class="fld" for="note">Details<textarea id="note" rows="3" maxlength="300" placeholder="What did you see?"></textarea></label>
+        <button class="btn" id="send" type="submit">Send report</button>
+        <p id="msg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="reps" id="reports">
+    <div class="rhead rv">
+      <h2>Reports</h2>
+      <select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option value="0">Reported</option><option value="1">In progress</option><option value="2">Resolved</option></select>
+    </div>
+    <div class="tools rv" style="--d:.08s">
+      <input id="search" type="search" placeholder="Search place or problem" aria-label="Search reports">
+      <select id="kind" aria-label="Filter by problem"><option value="">All problems</option></select>
+      <select id="sort" aria-label="Sort reports"><option value="new">Newest first</option><option value="top">Most urgent and supported</option></select>
+      <button class="btn ghost" id="csv" type="button" hidden>Download CSV</button>
+    </div>
+    <p id="mode">Connecting…</p>
+    <div id="list"></div>
+  </section>
+
+  <section class="band" id="why">
+    <img class="bgimg" src="img/campus-1.jpg" alt="">
+    <div class="in2">
+      <h2><span class="ln"><span>A cleaner campus</span></span><span class="ln"><span>starts with a report</span></span></h2>
+      <div class="row">
+        <div class="why">
+          <p>A leaking tap wastes water, lights left on waste electricity, and overflowing bins and dirty washrooms spread disease. GreenFix connects the campus community with maintenance teams, so problems are seen and tracked.</p>
+          <ul class="sdg"><li>SDG 6 · Clean water and sanitation</li><li>SDG 11 · Sustainable cities and communities</li><li>SDG 12 · Responsible consumption</li></ul>
+        </div>
+        <a class="btn" href="#report">Report a problem</a>
+      </div>
+    </div>
+  </section>
+  <footer class="foot"><span>© 2026 GreenFix · An Environmental Studies final project</span><span>MIT Academy of Engineering</span></footer>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.documentElement.classList.add('js');
+const NS='http://www.w3.org/2000/svg';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+const icon=inner=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');s.innerHTML=inner;return s};
+
+/* ============ problem kinds ============ */
+const CATS=[
+ {t:'Overflowing bin',s:'Overflowing bin',ab:'Bins',i:'<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'},
+ {t:'Dirty washroom',s:'Dirty washroom',ab:'Wash.',i:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>'},
+ {t:'Water leak',s:'Water leak',ab:'Leaks',i:'<path d="M12 3.5s6 6.2 6 10.2a6 6 0 0 1-12 0c0-4 6-10.2 6-10.2Z"/>'},
+ {t:'Unnecessary lights',s:'Lights left on',ab:'Lights',i:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>'},
+ {t:'Broken furniture or fixture',s:'Broken fixture',ab:'Fixt.',i:'<rect x="4" y="4" width="16" height="16"/><path d="m12 4-2 6 4 2-2 8"/>'},
+ {t:'Electrical hazard',s:'Electrical hazard',ab:'Elec.',i:'<path d="M13 2.5 5 13h6l-1 8.5L19 10h-6z"/>'},
+ {t:'Wi-Fi or lab computer',s:'Wi-Fi and labs',ab:'Wi-Fi',i:'<path d="M3 9.5a14 14 0 0 1 18 0M6 13a9.5 9.5 0 0 1 12 0M9 16.4a5 5 0 0 1 6 0M12 20h.01"/>'},
+ {t:'Other',s:'Other',ab:'Other',i:'<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>'}
+];
+const names=['Reported','In progress','Resolved'];
+const urgencies=['','Normal','High','Dangerous'];
+CATS.forEach(c=>{$('type').append(new Option(c.t,c.t));$('kind').append(new Option(c.t,c.t));$('days').append(el('span',c.ab))});
+
+/* category strip: build one set, clone it so the strip is always full */
+const set=$('logoset');
+CATS.forEach(c=>{const li=el('li');li.dataset.t=c.t;li.title='Show reports: '+c.t;li.append(icon(c.i),document.createTextNode(c.s));set.append(li)});
+for(let i=0;i<2;i++){const c=set.cloneNode(true);c.removeAttribute('id');c.setAttribute('aria-hidden','true');set.parentNode.append(c)}
+$('logos').addEventListener('click',e=>{
+  const li=e.target.closest('li[data-t]');if(!li)return;
+  $('kind').value=li.dataset.t;$('filter').value='';$('search').value='';draw();
+  $('reports').scrollIntoView({behavior:RM?'auto':'smooth'});
+});
+
+/* ============ data (shared db when available, else this device) ============ */
+let reports=[],db=null,ready=false,downloads=null;
+const seen=new Set();
+const label=r=>r.type==='Other'&&r.custom?r.custom:r.type;
+const score=r=>(r.status<2?100:0)+(r.urgency||1)*10+(r.votes||0);
+const voted=id=>{try{return !!localStorage.getItem('gf-vote-'+id)}catch{return false}};
+const dur=ms=>{const m=ms/6e4;if(m<60)return Math.max(1,Math.round(m))+' min';const h=m/60;if(h<48)return h.toFixed(1)+' hours';return (h/24).toFixed(1)+' days'};
+const age=r=>{
+  const ms=(r.done||Date.now())-r.time,d=Math.floor(ms/864e5);
+  const t=d>=1?d+(d===1?' day':' days'):ms>=36e5?Math.floor(ms/36e5)+' h':'under an hour';
+  return (r.status===2?'Fixed in ':'Open for ')+t;
+};
+const local=()=>{try{return JSON.parse(localStorage.getItem('greenfix'))||[]}catch{return []}};
+const save=async r=>{
+  if(db){await db.doc('reports/'+r.id).set(r);return}
+  reports=[r,...reports.filter(x=>x.id!==r.id)].sort((a,b)=>b.time-a.time);
+  try{localStorage.setItem('greenfix',JSON.stringify(reports))}catch{}
+  draw();
+};
+const action=(text,fn,cls)=>{
+  const b=el('button',text,'sbtn'+(cls?' '+cls:''));
+  b.type='button';
+  b.onclick=async()=>{b.disabled=true;try{await fn()}catch{b.textContent='No access to update'}};
+  return b;
+};
+
+/* ============ reports list ============ */
+function card(r){
+  const c=el('article',undefined,'item s'+Number(r.status)+(r.urgency===3&&r.status<2?' hot':'')+(seen.has(r.id)?'':' new'));
+  seen.add(r.id);
+  const top=el('div',undefined,'row');
+  top.append(el('strong',label(r)+' at '+r.place),el('span',names[r.status],'chip c'+r.status));
+  c.append(top);
+  if(r.note)c.append(el('p',r.note,'note'));
+  const u=r.urgency||1,meta=el('p',undefined,'meta');
+  meta.append(el('span',urgencies[u]+' urgency',u===3?'dng':u===2?'hi':''),document.createTextNode(' · '+age(r)+' · '+(r.votes||0)+((r.votes||0)===1?' other affected':' others affected')+' · '+new Date(r.time).toLocaleString()));
+  c.append(meta);
+  if(r.status<2){
+    const w=el('div',undefined,'btns');
+    const me=action(voted(r.id)?'You supported this':'I see this too',async()=>{
+      await save({...r,votes:(r.votes||0)+1});
+      try{localStorage.setItem('gf-vote-'+r.id,'1')}catch{}
+      draw();
+    });
+    me.disabled=voted(r.id);
+    w.append(me,action(r.status?'Mark resolved':'Start work',()=>save({...r,status:r.status+1,done:r.status===1?Date.now():0}),'pri'));
+    c.append(w);
+  }
+  return c;
+}
+function drawList(){
+  const f=$('filter').value,k=$('kind').value,q=$('search').value.trim().toLowerCase();
+  const shown=reports.filter(r=>(f===''||r.status===+f)&&(!k||r.type===k)&&(label(r)+' '+r.place+' '+(r.note||'')).toLowerCase().includes(q));
+  if($('sort').value==='top')shown.sort((a,b)=>score(b)-score(a));
+  $('list').replaceChildren(...shown.map(card));
+  if(!shown.length){
+    const p=el('p',undefined,'none');
+    if(!ready)p.textContent='Loading…';
+    else if(!reports.length){p.append('No reports yet. ');const a=el('a','Send the first one');a.href='#report';p.append(a,'.')}
+    else p.textContent='No matching reports.';
+    $('list').append(p);
+  }
+}
+
+/* ============ status tabs + chart ============ */
+const TABS=['All','Reported','In progress','Resolved'];
+const HEAD=['The whole campus at a glance','Waiting for someone to pick it up','Being fixed right now','Fixed and closed'];
+const tabsEl=$('tabs'),btns=[...tabsEl.children],bars=[...$('bars').children],copy=$('copy'),chart=$('chart');
+let ti=0;
+const sub=i=>i?reports.filter(r=>r.status===i-1):reports;
+function paintText(){
+  const S=sub(ti),n=S.length;
+  const c=[0,1,2].map(k=>reports.filter(r=>r.status===k).length);
+  const fixed=S.filter(r=>r.status===2&&r.done);
+  const avg=fixed.length?dur(fixed.reduce((a,r)=>a+r.done-r.time,0)/fixed.length):'Not yet';
+  const sumV=S.reduce((a,r)=>a+(r.votes||0),0);
+  const pl=(k,a,b)=>k===1?a:b;
+  $('fh').textContent=HEAD[ti];
+  $('fp').textContent=[
+    reports.length?reports.length+pl(reports.length,' report',' reports')+' so far: '+c[0]+' waiting, '+c[1]+' in progress, '+c[2]+' fixed.':'No reports yet. The first problem sent shows up here for everyone.',
+    n?n+pl(n,' problem has',' problems have')+' been reported and not started yet.':'Nothing is waiting right now.',
+    n?n+pl(n,' problem is',' problems are')+' being worked on.':'Nothing is in progress right now.',
+    n?n+pl(n,' problem has',' problems have')+' been fixed.':'Nothing has been resolved yet.'
+  ][ti];
+  let items;
+  if(ti===0){
+    const counts=CATS.map(k=>S.filter(r=>r.type===k.t).length),mx=Math.max(0,...counts);
+    items=[[n,'Reports filed'],[mx?CATS[counts.indexOf(mx)].s+' ('+mx+')':'None yet','Most reported problem'],[S.filter(r=>r.status<2&&r.urgency===3).length,'Dangerous problems still open'],[avg,'Average time to fix']];
+  }else if(ti===3){
+    items=[[n,'Fixed so far'],[avg,'Average time to fix'],[S.filter(r=>r.urgency===3).length,'Dangerous problems fixed'],[sumV,'“I see this too” taps']];
+  }else{
+    items=[[n,ti===1?'Waiting to be started':'Being worked on'],[n?dur(Math.max(...S.map(r=>Date.now()-r.time))):'None','Longest wait'],[S.filter(r=>(r.urgency||1)>=2).length,'High or dangerous'],[sumV,'“I see this too” taps']];
+  }
+  [...$('flist').children].forEach((li,k)=>{li.querySelector('b').textContent=items[k][0];li.querySelector('span').textContent=items[k][1]});
+}
+function paintChart(){
+  const S=sub(ti),counts=CATS.map(k=>S.filter(r=>r.type===k.t).length),mx=Math.max(0,...counts),top=counts.indexOf(mx);
+  bars.forEach((b,k)=>{
+    b.style.setProperty('--h',mx?Math.max(7,counts[k]/mx*100):5);
+    b.classList.toggle('on',mx>0&&k===top);
+    b.style.transitionDelay=(k*45)+'ms';
+    b.title=CATS[k].t+': '+counts[k];
+  });
+  chart.classList.toggle('empty',!mx);
+  chart.style.setProperty('--y',mx?0:.5);
+  $('tag').textContent=mx?CATS[top].s+' · '+mx:(reports.length?'Nothing here yet':'No reports yet');
+  chart.setAttribute('aria-label','Reports by kind of problem, '+TABS[ti]+': '+CATS.map((k,i)=>k.s+' '+counts[i]).join(', '));
+}
+let auto=!RM,prog=0,lastT=0,hold=false;
+function show(i,user){
+  ti=i;tabsEl.style.setProperty('--i',i);
+  btns.forEach((b,k)=>b.setAttribute('aria-selected',k===i));
+  copy.classList.add('swap');
+  setTimeout(()=>{paintText();copy.classList.remove('swap')},RM?0:260);
+  paintChart();
+  prog=0;if(user)auto=false;tabsEl.style.setProperty('--p',0);
+}
+btns.forEach((b,i)=>b.addEventListener('click',()=>show(i,true)));
+tabsEl.addEventListener('pointerenter',()=>hold=true);
+tabsEl.addEventListener('pointerleave',()=>hold=false);
+tabsEl.addEventListener('focusin',()=>hold=true);
+tabsEl.addEventListener('focusout',()=>hold=false);
+function tick(t){
+  const dt=lastT?Math.min(.1,(t-lastT)/1000):0;lastT=t;
+  if(auto&&!hold&&!document.hidden&&$('status').classList.contains('in')){
+    prog+=dt/5;tabsEl.style.setProperty('--p',Math.min(1,prog));
+    if(prog>=1)show((ti+1)%4);
+  }
+  requestAnimationFrame(tick);
+}
+if(!RM)requestAnimationFrame(tick);
+const art=$('art');
+art.addEventListener('pointermove',e=>{const r=art.getBoundingClientRect();art.style.setProperty('--mx',((e.clientX-r.left)/r.width-.5)*2);art.style.setProperty('--my',((e.clientY-r.top)/r.height-.5)*2)});
+art.addEventListener('pointerleave',()=>{art.style.setProperty('--mx',0);art.style.setProperty('--my',0)});
+
+function paintLive(){
+  const open=reports.filter(r=>r.status<2).length,fixed=reports.length-open;
+  $('usedLive').textContent=!ready?'Loading reports…':reports.length?open+' open · '+fixed+' fixed':'No reports yet';
+}
+function draw(){drawList();paintText();paintChart();paintLive()}
+
+/* ============ form ============ */
+$('type').onchange=()=>{$('otherBox').hidden=$('type').value!=='Other'};
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=$('msg');
+  if(!ready){msg.textContent='Still connecting. Try again in a moment.';return}
+  const place=$('place').value.trim();
+  if(!place)return;
+  const type=$('type').value,custom=type==='Other'?$('other').value.trim():'';
+  if(type==='Other'&&!custom){msg.textContent='Describe the problem first.';return}
+  if(reports.some(x=>x.status<2&&x.type===type&&x.place.toLowerCase()===place.toLowerCase()&&(x.custom||'').toLowerCase()===custom.toLowerCase())){
+    $('search').value=place;$('filter').value='';$('kind').value='';draw();
+    msg.textContent='Already reported. Find it under Reports and tap “I see this too”.';
+    return;
+  }
+  $('send').disabled=true;
+  try{
+    await save({custom,urgency:+$('urgency').value,votes:0,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),type,place,note:$('note').value.trim(),status:0,time:Date.now()});
+    $('form').reset();$('otherBox').hidden=true;
+    msg.textContent='Report sent. Thank you.';
+  }catch{
+    msg.textContent='Could not send. Check your access and try again.';
+  }finally{$('send').disabled=false}
+};
+['filter','kind','sort'].forEach(id=>$(id).onchange=drawList);
+$('search').oninput=drawList;
+$('csv').onclick=async()=>{
+  const cell=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const rows=[['problem','place','details','urgency','status','supporters','reported','resolved'],...reports.map(r=>[label(r),r.place,r.note||'',urgencies[r.urgency||1],names[r.status],r.votes||0,new Date(r.time).toISOString(),r.done?new Date(r.done).toISOString():''])];
+  try{await downloads.save({filename:'greenfix-reports.csv',data:rows.map(x=>x.map(cell).join(',')).join('\n')})}catch{}
+};
+
+const offline=()=>{
+  db=null;ready=true;reports=local();
+  $('mode').textContent='Demo mode: reports are saved only on this device.';
+  draw();
+};
+const start=async()=>{
+  const c=window.claude;
+  if(c&&c.use){try{c.use('downloads').then(d=>{downloads=d;$('csv').hidden=!d}).catch(()=>{})}catch{}}
+  try{db=c&&c.use?await c.use('db'):null}catch{db=null}
+  if(!db)return offline();
+  db.collection('reports').onSnapshot(s=>{
+    reports=s.docs.map(d=>d.data()).sort((a,b)=>b.time-a.time);
+    ready=true;
+    $('mode').textContent='Shared with everyone who has access.';
+    draw();
+  },()=>{$('mode').textContent='Could not load reports.'});
+};
+
+/* ============ hero slider ============ */
+const hero=$('top'),slides=[...document.querySelectorAll('.slide')],dots=[...$('dots').children],N=slides.length;
+let cur=0,busy=false,hp=0,heroHold=false,heroVis=true,hl=0;
+const DUR=RM?0:1150,EASE='cubic-bezier(.7,0,.2,1)',INTERVAL=6.5,PAR=9;
+function fill(){dots.forEach((d,i)=>d.firstElementChild.style.setProperty('--f',i===cur?(RM?1:Math.min(1,hp)):0))}
+function ui(){
+  dots.forEach((d,i)=>d.setAttribute('aria-current',i===cur?'true':'false'));
+  slides.forEach((s,i)=>s.setAttribute('aria-hidden',i===cur?'false':'true'));
+  $('count').textContent=String(cur+1).padStart(2,'0')+' / '+String(N).padStart(2,'0');
+  fill();
+}
+function go(to,dir){
+  if(busy||to===cur)return;
+  busy=true;hp=0;
+  const a=slides[cur],b=slides[to],ai=a.firstElementChild,bi=b.firstElementChild;
+  b.style.transition=bi.style.transition='none';
+  b.style.transform='translateX('+(100*dir)+'%)';
+  bi.style.transform='translateX('+(-PAR*dir)+'%)';
+  void b.offsetWidth;
+  const tr='transform '+DUR+'ms '+EASE;
+  a.style.transition=b.style.transition=ai.style.transition=bi.style.transition=tr;
+  a.style.transform='translateX('+(-100*dir)+'%)';
+  ai.style.transform='translateX('+(PAR*dir)+'%)';
+  b.style.transform='translateX(0)';bi.style.transform='translateX(0)';
+  cur=to;ui();
+  setTimeout(()=>{
+    a.style.transition=ai.style.transition='none';
+    a.style.transform='translateX(100%)';ai.style.transform='none';
+    busy=false;
+  },DUR+40);
+}
+const next=()=>go((cur+1)%N,1),prev=()=>go((cur-1+N)%N,-1);
+$('next').onclick=next;$('prev').onclick=prev;
+dots.forEach((d,i)=>d.onclick=()=>go(i,i>cur?1:-1));
+hero.addEventListener('pointerenter',()=>heroHold=true);
+hero.addEventListener('pointerleave',()=>heroHold=false);
+hero.addEventListener('focusin',()=>heroHold=true);
+hero.addEventListener('focusout',()=>heroHold=false);
+hero.addEventListener('keydown',e=>{if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev()});
+let sx=null;
+hero.addEventListener('pointerdown',e=>{sx=e.target.closest('button,a')?null:e.clientX});
+addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>50)dx<0?next():prev()});
+new IntersectionObserver(e=>{heroVis=e[0].isIntersecting}).observe(hero);
+function heroTick(t){
+  const dt=hl?Math.min(.1,(t-hl)/1000):0;hl=t;
+  if(!RM&&!heroHold&&heroVis&&!document.hidden&&!busy){hp+=dt/INTERVAL;fill();if(hp>=1)next()}
+  requestAnimationFrame(heroTick);
+}
+ui();
+if(!RM)requestAnimationFrame(heroTick);
+
+/* ============ menu ============ */
+const mb=$('menuBtn'),mp=$('mpanel');
+const setMenu=o=>{mp.classList.toggle('open',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'Close menu':'Open menu')};
+mb.onclick=()=>setMenu(!mp.classList.contains('open'));
+mp.addEventListener('click',()=>setMenu(false));
+addEventListener('click',e=>{if(!e.target.closest('.brand'))setMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+
+/* ============ reveals ============ */
+const blocks=[...document.querySelectorAll('.intro,.feat,.rep,.reps,.band')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+blocks.forEach(b=>io.observe(b));
+let scrolled=false;addEventListener('scroll',()=>scrolled=true,{once:true,passive:true});
+setTimeout(()=>{if(!scrolled)blocks.forEach(b=>b.classList.add('in'))},4000);
+
+draw();
+start();
+})();
+</script>
+
+</body></html>

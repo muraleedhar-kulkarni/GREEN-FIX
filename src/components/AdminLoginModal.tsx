@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { describeAuthError, signInAdminWithPassword } from '../firebase/client';
+import { describeAuthError, signInAdminWithCredentials } from '../firebase/client';
 
 interface AdminLoginModalProps {
   open: boolean;
@@ -16,11 +16,12 @@ export function AdminLoginModal({
 }: AdminLoginModalProps) {
   const [rendered, setRendered] = useState(open);
   const [shown, setShown] = useState(open);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [shaking, setShaking] = useState(false);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -29,7 +30,7 @@ export function AdminLoginModal({
       const raf1 = window.requestAnimationFrame(() => {
         raf2 = window.requestAnimationFrame(() => setShown(true));
       });
-      const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 60);
+      const focusTimer = window.setTimeout(() => emailRef.current?.focus(), 60);
       const onKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'Escape') onClose();
       };
@@ -43,6 +44,7 @@ export function AdminLoginModal({
     }
 
     setShown(false);
+    setEmail('');
     setPassword('');
     setError('');
     setBusy(false);
@@ -64,15 +66,17 @@ export function AdminLoginModal({
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!password) {
-      setError('Enter the admin password.');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError('Enter your admin email and password.');
       triggerShake();
       return;
     }
     setBusy(true);
     setError('');
     try {
-      await signInAdminWithPassword(password);
+      await signInAdminWithCredentials(trimmedEmail, password);
+      setEmail('');
       setPassword('');
       onSuccess();
     } catch (err) {
@@ -101,10 +105,21 @@ export function AdminLoginModal({
       >
         <h3 id="admin-login-title">Admin sign in</h3>
         <form onSubmit={handleSubmit}>
+          <label className="fld" htmlFor="admin-email">
+            Email
+            <input
+              ref={emailRef}
+              id="admin-email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
           <label className="fld" htmlFor="admin-password">
             Password
             <input
-              ref={inputRef}
               id="admin-password"
               type="password"
               autoComplete="current-password"

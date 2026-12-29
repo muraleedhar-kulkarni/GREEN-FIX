@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { User } from 'firebase/auth';
-import { BrandLeafIcon, NextArrowIcon, PrevArrowIcon } from './Icons';
+import { BrandLeafIcon, MoonIcon, NextArrowIcon, PrevArrowIcon, SunIcon } from './Icons';
 
 interface HeroSliderProps {
   reducedMotion: boolean;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   user: User | null;
   isAdmin: boolean;
   onAdminSignIn: () => void;
@@ -17,6 +19,8 @@ const PARALLAX_PCT = 9;
 
 export function HeroSlider({
   reducedMotion,
+  theme,
+  onToggleTheme,
   user,
   isAdmin,
   onAdminSignIn,
@@ -271,6 +275,17 @@ export function HeroSlider({
         </div>
         <div className="acts">
           <a href="#reports">View reports</a>
+          <button
+            className="theme-toggle"
+            id="themeToggle"
+            type="button"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-pressed={theme === 'dark'}
+            title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
           <a className="btn" href="#report">
             <span className="lg">Report a problem</span>
             <span className="sm">Report</span>

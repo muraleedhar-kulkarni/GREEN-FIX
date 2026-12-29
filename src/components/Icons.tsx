@@ -109,3 +109,71 @@ export function StatIcon({ index }: { index: number }) {
     </svg>
   );
 }
+
+export function SunIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="10" cy="10" r="3.6" />
+      <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3" />
+    </svg>
+  );
+}
+
+export function MoonIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M16.6 12.7A6.8 6.8 0 0 1 7.3 3.4a7 7 0 1 0 9.3 9.3Z" />
+    </svg>
+  );
+}
+
+export function CameraIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6.8h2.6l1.3-2h6.2l1.3 2H17a1 1 0 0 1 1 1v7.4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z" />
+      <circle cx="10" cy="11.2" r="2.8" />
+    </svg>
+  );
+}
+
+export function GalleryIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="3.5" width="15" height="13" rx="1" />
+      <circle cx="7" cy="8" r="1.4" />
+      <path d="m17.5 13-4.2-4.2L6.5 16.5" />
+    </svg>
+  );
+}

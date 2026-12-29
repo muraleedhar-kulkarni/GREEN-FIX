@@ -12,7 +12,7 @@ import {
   signOutUser,
   testConnection,
 } from './firebase/client';
-import type { GreenFixReport, ReportCategory } from './utils/reports';
+import type { GreenFixReport, ReportCategory, ReportContact } from './utils/reports';
 import type { LostFoundItem } from './utils/lostFound';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HeroSlider } from './components/HeroSlider';
@@ -32,7 +32,19 @@ export default function App() {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion:reduce)').matches,
   );
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      const saved = window.localStorage.getItem('greenfix-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Ignore storage restrictions
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
   const [reports, setReports] = useState<GreenFixReport[]>([]);
+  const [contactsById, setContactsById] = useState<Record<string, ReportContact>>({});
   const [ready, setReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
 
@@ -72,6 +84,38 @@ export default function App() {
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Apply light/dark theme and follow device setting until user chooses manually
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => {
+      try {
+        const saved = window.localStorage.getItem('greenfix-theme');
+        if (saved === 'light' || saved === 'dark') return;
+      } catch {
+        // Ignore storage errors
+      }
+      setTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      try {
+        window.localStorage.setItem('greenfix-theme', next);
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
   }, []);
 
   // Scroll-reveal IntersectionObserver with fallback checks so content is never left hidden
@@ -244,6 +288,36 @@ export default function App() {
 
   const isAdmin = useMemo(() => isAdminUser(user), [user]);
 
+  // Admin-only live listener for private reporter contacts (never fetched for visitors)
+  useEffect(() => {
+    if (!isAdmin) {
+      setContactsById({});
+      return;
+    }
+    const contactsQuery = query(collection(db, 'reportContacts'), limit(200));
+    const unsubscribe = onSnapshot(
+      contactsQuery,
+      (snapshot) => {
+        const map: Record<string, ReportContact> = {};
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data() as ReportContact;
+          if (data && typeof data.reportId === 'string') {
+            map[data.reportId] = data;
+          }
+        });
+        setContactsById(map);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'reportContacts');
+        } catch {
+          // Structured error already logged
+        }
+      },
+    );
+    return unsubscribe;
+  }, [isAdmin]);
+
   const ensureSession = useCallback(async (): Promise<User> => {
     const activeUser = await ensureSessionUser();
     setUser(activeUser);
@@ -294,6 +368,8 @@ export default function App() {
       <div className="page">
         <HeroSlider
           reducedMotion={reducedMotion}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           user={user}
           isAdmin={isAdmin}
           onAdminSignIn={() => setAdminLoginOpen(true)}
@@ -360,6 +436,7 @@ export default function App() {
 
         <ReportsSection
           reports={reports}
+          contactsById={contactsById}
           ready={ready}
           dbError={dbError}
           authNotice={null}

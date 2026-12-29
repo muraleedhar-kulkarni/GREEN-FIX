@@ -2,7 +2,7 @@
   "entities": {
     "Report": {
       "title": "Report",
-      "description": "A campus environmental complaint shared across all GreenFix users.",
+      "description": "A campus environmental complaint shared across all GreenFix users. Never contains reporter name, email, or UID.",
       "type": "object",
       "properties": {
         "id": {
@@ -41,6 +41,11 @@
           "maxLength": 300,
           "description": "Optional additional details describing the problem."
         },
+        "photo": {
+          "type": "string",
+          "maxLength": 275000,
+          "description": "Compressed image data URL under 200 KB binary. Required non-empty on new reports; optional on legacy reports."
+        },
         "urgency": {
           "type": "integer",
           "enum": [1, 2, 3],
@@ -76,6 +81,37 @@
         "time",
         "done"
       ]
+    },
+    "ReportContact": {
+      "title": "ReportContact",
+      "description": "Private reporter contact record stored separately from /reports and readable only by admins.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]+-[a-z0-9]+$",
+          "description": "Matching report document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Reporter full name (visible only to admins)."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Reporter email address (visible only to admins and used for status emails)."
+        },
+        "resolvedEmailSent": {
+          "type": "boolean",
+          "description": "One-way flag ensuring the Resolved notification email is sent at most once."
+        }
+      },
+      "required": ["reportId", "name", "email", "resolvedEmailSent"]
     },
     "Vote": {
       "title": "Vote",
@@ -174,7 +210,7 @@
     },
     "LostFoundSecret": {
       "title": "LostFoundSecret",
-      "description": "Private verification hash for a Found item, readable only by the admin.",
+      "description": "Private verification hash for a Found item, readable only by admins.",
       "type": "object",
       "properties": {
         "itemId": {
@@ -217,7 +253,11 @@
   "firestore": {
     "/reports/{reportId}": {
       "schema": { "$ref": "#/entities/Report" },
-      "description": "Publicly readable campus environmental complaints; anonymous creation, atomic one-per-session vote increment, admin-only status transitions and deletion."
+      "description": "Publicly readable campus environmental complaints with photo (optional on legacy docs). Never stores reporter name, email, or UID."
+    },
+    "/reportContacts/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportContact" },
+      "description": "Admin-only private reporter name/email and one-way resolvedEmailSent flag, created atomically with /reports/{reportId}."
     },
     "/votes/{voteId}": {
       "schema": { "$ref": "#/entities/Vote" },

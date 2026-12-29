@@ -24,8 +24,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { ADMIN_EMAIL } from '../config/admin';
-import { type GreenFixReport } from '../utils/reports';
+import { type GreenFixReport, type ReportContact } from '../utils/reports';
 import { hashSecretAnswer, type LostFoundItem } from '../utils/lostFound';
 
 const app = initializeApp(firebaseConfig);
@@ -103,9 +102,10 @@ export function describeAuthError(error: unknown): string {
   if (
     code === 'auth/wrong-password' ||
     code === 'auth/invalid-credential' ||
-    code === 'auth/user-not-found'
+    code === 'auth/user-not-found' ||
+    code === 'auth/invalid-email'
   ) {
-    return 'Incorrect admin password.';
+    return 'Incorrect email or password.';
   }
   if (code === 'auth/too-many-requests') {
     return 'Too many attempts. Wait a moment and try again.';
@@ -124,8 +124,8 @@ export async function ensureSessionUser(): Promise<User> {
   return result.user;
 }
 
-export async function signInAdminWithPassword(password: string): Promise<User> {
-  const result = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+export async function signInAdminWithCredentials(email: string, password: string): Promise<User> {
+  const result = await signInWithEmailAndPassword(auth, email.trim(), password);
   return result.user;
 }
 
@@ -134,10 +134,23 @@ export async function signOutUser(): Promise<void> {
 }
 
 // ============ Reports ============
-export async function createReport(report: GreenFixReport): Promise<void> {
+export async function createReport(
+  report: GreenFixReport & { photo: string },
+  contact: Pick<ReportContact, 'name' | 'email'>,
+): Promise<void> {
   const path = `reports/${report.id}`;
   try {
-    await setDoc(doc(db, 'reports', report.id), report);
+    const batch = writeBatch(db);
+    // Public report document never contains reporter name, email, or UID
+    batch.set(doc(db, 'reports', report.id), report);
+    // Admin-only contact document stored separately
+    batch.set(doc(db, 'reportContacts', report.id), {
+      reportId: report.id,
+      name: contact.name,
+      email: contact.email,
+      resolvedEmailSent: false,
+    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -178,10 +191,24 @@ export async function advanceReportStatus(
   }
 }
 
+export async function markResolvedEmailSent(reportId: string): Promise<void> {
+  const path = `reportContacts/${reportId}`;
+  try {
+    await updateDoc(doc(db, 'reportContacts', reportId), {
+      resolvedEmailSent: true,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function deleteReport(reportId: string): Promise<void> {
   const path = `reports/${reportId}`;
   try {
-    await deleteDoc(doc(db, 'reports', reportId));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'reports', reportId));
+    batch.delete(doc(db, 'reportContacts', reportId));
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

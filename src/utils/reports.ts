@@ -1,3 +1,5 @@
+import { isValidPhotoDataUrl } from './lostFound';
+
 export type ReportCategory =
   | 'Overflowing bin'
   | 'Dirty washroom'
@@ -17,11 +19,19 @@ export interface GreenFixReport {
   custom: string;
   place: string;
   note: string;
+  photo?: string;
   urgency: ReportUrgency;
   status: ReportStatus;
   votes: number;
   time: number;
   done: number;
+}
+
+export interface ReportContact {
+  reportId: string;
+  name: string;
+  email: string;
+  resolvedEmailSent: boolean;
 }
 
 export interface CategoryMeta {
@@ -37,7 +47,22 @@ export const FIELD_LIMITS = {
   placeMinLength: 1,
   placeMaxLength: 80,
   noteMaxLength: 300,
+  nameMinLength: 1,
+  nameMaxLength: 80,
+  emailMinLength: 3,
+  emailMaxLength: 120,
 } as const;
+
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isValidEmail(email: string): boolean {
+  const trimmed = email.trim();
+  return (
+    trimmed.length >= FIELD_LIMITS.emailMinLength &&
+    trimmed.length <= FIELD_LIMITS.emailMaxLength &&
+    EMAIL_PATTERN.test(trimmed)
+  );
+}
 
 export const REPORT_ID_PATTERN = /^[0-9]+-[a-z0-9]+$/;
 
@@ -167,16 +192,36 @@ export interface NewReportDraft {
   urgency: number;
   place: string;
   note: string;
+  photo: string;
+  reporterName: string;
+  reporterEmail: string;
 }
 
 export type ValidationResult =
   | {
       ok: true;
-      data: Omit<GreenFixReport, 'id' | 'status' | 'votes' | 'time' | 'done'>;
+      data: {
+        type: ReportCategory;
+        custom: string;
+        place: string;
+        note: string;
+        photo: string;
+        urgency: ReportUrgency;
+        reporterName: string;
+        reporterEmail: string;
+      };
     }
   | { ok: false; error: string };
 
 export function validateReportInput(draft: NewReportDraft): ValidationResult {
+  const reporterName = draft.reporterName.trim().slice(0, FIELD_LIMITS.nameMaxLength);
+  if (reporterName.length < FIELD_LIMITS.nameMinLength) {
+    return { ok: false, error: 'Enter your name first.' };
+  }
+  const reporterEmail = draft.reporterEmail.trim().slice(0, FIELD_LIMITS.emailMaxLength);
+  if (!isValidEmail(reporterEmail)) {
+    return { ok: false, error: 'Enter a valid email address.' };
+  }
   if (!CATEGORY_VALUES.includes(draft.type as ReportCategory)) {
     return { ok: false, error: 'Choose a valid problem category.' };
   }
@@ -195,6 +240,9 @@ export function validateReportInput(draft: NewReportDraft): ValidationResult {
   if (urgencyNum !== 1 && urgencyNum !== 2 && urgencyNum !== 3) {
     return { ok: false, error: 'Choose a valid urgency level.' };
   }
+  if (!draft.photo || !isValidPhotoDataUrl(draft.photo)) {
+    return { ok: false, error: 'Add a photo of the problem (compressed under 200 KB).' };
+  }
   return {
     ok: true,
     data: {
@@ -202,7 +250,10 @@ export function validateReportInput(draft: NewReportDraft): ValidationResult {
       custom,
       place,
       note,
+      photo: draft.photo,
       urgency: urgencyNum,
+      reporterName,
+      reporterEmail,
     },
   };
 }

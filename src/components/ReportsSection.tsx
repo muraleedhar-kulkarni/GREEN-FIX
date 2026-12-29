@@ -9,17 +9,21 @@ import {
   filterAndSortReports,
   label,
   type GreenFixReport,
+  type ReportContact,
 } from '../utils/reports';
+import { sendResolvedEmail } from '../utils/email';
 import {
   advanceReportStatus,
   deleteReport,
   describeAuthError,
   getReadableErrorMessage,
+  markResolvedEmailSent,
   voteOnReport,
 } from '../firebase/client';
 
 interface ReportsSectionProps {
   reports: readonly GreenFixReport[];
+  contactsById: Record<string, ReportContact>;
   ready: boolean;
   dbError: string | null;
   authNotice: string | null;
@@ -43,6 +47,7 @@ interface ReportsSectionProps {
 
 export function ReportsSection({
   reports,
+  contactsById,
   ready,
   dbError,
   authNotice,
@@ -67,11 +72,13 @@ export function ReportsSection({
   const initializedRef = useRef(false);
   const prevStatusRef = useRef<Map<string, number>>(new Map());
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const sendingResolvedRef = useRef<Set<string>>(new Set());
 
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [revealedCardIds, setRevealedCardIds] = useState<Set<string>>(new Set());
   const [justResolvedIds, setJustResolvedIds] = useState<Set<string>>(new Set());
   const [popVoteId, setPopVoteId] = useState<string | null>(null);
+  const [localSentIds, setLocalSentIds] = useState<Set<string>>(new Set());
 
   const [busyVoteId, setBusyVoteId] = useState<string | null>(null);
   const [busyStatusId, setBusyStatusId] = useState<string | null>(null);
@@ -269,8 +276,45 @@ export function ReportsSection({
     if (!isAdmin || busyStatusId) return;
     setCardError(report.id, null);
     setBusyStatusId(report.id);
+    const wasInProgress = report.status === 1;
     try {
       await advanceReportStatus(report);
+      if (wasInProgress) {
+        const contact = contactsById[report.id];
+        const alreadySent =
+          !contact ||
+          contact.resolvedEmailSent ||
+          localSentIds.has(report.id) ||
+          sendingResolvedRef.current.has(report.id);
+        if (contact && !alreadySent && contact.email) {
+          sendingResolvedRef.current.add(report.id);
+          try {
+            const emailRes = await sendResolvedEmail(report, {
+              name: contact.name,
+              email: contact.email,
+            });
+            if (emailRes.ok) {
+              setLocalSentIds((prev) => {
+                const next = new Set(prev);
+                next.add(report.id);
+                return next;
+              });
+              try {
+                await markResolvedEmailSent(report.id);
+              } catch {
+                // Local guard already prevents re-send in this session
+              }
+            } else {
+              setCardError(
+                report.id,
+                'Marked resolved, but the email wasn’t sent.',
+              );
+            }
+          } finally {
+            sendingResolvedRef.current.delete(report.id);
+          }
+        }
+      }
     } catch (error) {
       setCardError(
         report.id,
@@ -420,7 +464,9 @@ export function ReportsSection({
             const isNew = newIds.has(r.id);
             const isCardIn = revealedCardIds.has(r.id);
             const drawCheck = justResolvedIds.has(r.id);
-            const cardClass = `item s${r.status}${
+            const contact = isAdmin ? contactsById[r.id] : undefined;
+            const resolvedSent = Boolean(contact?.resolvedEmailSent || localSentIds.has(r.id));
+            const cardClass = `item${r.photo ? ' lf-card' : ''} s${r.status}${
               r.urgency === 3 && r.status < 2 ? ' hot' : ''
             }${isNew ? ' is-new' : ` card-rv${isCardIn ? ' card-in' : ''}`}`;
 
@@ -443,6 +489,12 @@ export function ReportsSection({
                   }
                 }}
               >
+                {r.photo ? (
+                  <div className="lf-thumb">
+                    <img src={r.photo} alt={`Photo of ${label(r)} at ${r.place}`} />
+                  </div>
+                ) : null}
+                <div className="lf-body">
                 <div className="row">
                   <strong>
                     {label(r)} at {r.place}
@@ -478,6 +530,21 @@ export function ReportsSection({
                     r.time,
                   ).toLocaleString()}`}
                 </p>
+                {isAdmin ? (
+                  contact ? (
+                    <p className="admin-contact">
+                      <span>
+                        <b>Reporter:</b> {contact.name}
+                      </span>
+                      <span>{contact.email}</span>
+                      {resolvedSent ? (
+                        <span className="sent-tag">Resolved email sent</span>
+                      ) : null}
+                    </p>
+                  ) : (
+                    <p className="admin-contact legacy">No reporter contact saved</p>
+                  )
+                ) : null}
                 {showBtns ? (
                   <div className="btns">
                     {r.status < 2 ? (
@@ -545,6 +612,7 @@ export function ReportsSection({
                     {cardErrors[r.id]}
                   </p>
                 ) : null}
+                </div>
               </article>
             );
           })

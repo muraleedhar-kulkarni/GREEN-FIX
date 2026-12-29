@@ -304,3 +304,90 @@ form .btn:disabled{opacity:.6;cursor:default}
   .lf-card{flex-direction:column}
   .lf-thumb,.lf-thumb img{width:100%;height:180px}
 }
+
+/* ---------- theme toggle, report photo buttons & admin contact ---------- */
+.theme-toggle{width:46px;height:46px;display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 10px 30px -18px rgba(10,40,90,.6);transition:background .22s var(--ease),color .22s var(--ease),transform .2s var(--ease)}
+.theme-toggle:hover{background:#f3f8fe;color:var(--blue-d)}
+.theme-toggle:active{transform:scale(.95)}
+.theme-toggle svg{width:19px;height:19px}
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap}
+.photo-btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px}
+.photo-btn svg{width:17px;height:17px;flex:none}
+.admin-contact{margin-top:10px;padding:8px 12px;background:#f3f8fe;border-left:3px solid var(--blue);font-size:13.5px;color:var(--ink);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.admin-contact b{font-weight:600}
+.admin-contact.legacy{background:#f6f7f9;border-left-color:var(--line-2);color:var(--mute)}
+.admin-contact .sent-tag{color:var(--green);font-weight:500}
+@media (max-width:860px){
+  .acts{gap:10px}
+  .theme-toggle{width:40px;height:40px}
+}
+
+/* ---------- dark theme ---------- */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --frame:#090c12;
+  --paper:#12161f;
+  --ink:#eef2f8;
+  --soft:#b6c0d0;
+  --mute:#909bad;
+  --line:#273041;
+  --line-2:#38445a;
+  --blue:#3a95f8;
+  --blue-d:#247ee0;
+  --green:#3cc984;
+  --green-t:#123326;
+  --amber:#f0ac36;
+  --amber-t:#33240b;
+  --red:#f2726a;
+  --red-t:#3a1917;
+}
+:root[data-theme="dark"] .brand,
+:root[data-theme="dark"] .mpanel,
+:root[data-theme="dark"] .theme-toggle{background:#181e2a;color:var(--ink);box-shadow:0 14px 36px -18px rgba(0,0,0,.75)}
+:root[data-theme="dark"] .mpanel a:hover,
+:root[data-theme="dark"] .mpanel button:hover,
+:root[data-theme="dark"] .theme-toggle:hover{background:#222a3a;color:#7ab8ff}
+:root[data-theme="dark"] .brand svg{color:var(--green)}
+:root[data-theme="dark"] .mark-card{background:#fff}
+:root[data-theme="dark"] .logos li{color:#96a1b5}
+:root[data-theme="dark"] .logos li:hover{color:var(--ink);background:#1b2230}
+:root[data-theme="dark"] .used b{border-left-color:var(--line-2)}
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .item{background:#171c27}
+:root[data-theme="dark"] .tabs::before{background:#12161f}
+:root[data-theme="dark"] .tabs button[aria-selected="true"]{color:#eef2f8}
+:root[data-theme="dark"] .list span{color:#9ca7ba}
+:root[data-theme="dark"] .chart>div{background:#181e2a}
+:root[data-theme="dark"] .bars i{background:#2a3345}
+:root[data-theme="dark"] .bars i.on{background:var(--blue)}
+:root[data-theme="dark"] .days{color:#c0c9d8}
+:root[data-theme="dark"] .fld{color:#cfd7e5}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea{background-color:#121721;color:var(--ink);border-color:var(--line-2)}
+:root[data-theme="dark"] select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%23eef2f8' stroke-width='1.6'><path d='m1 1.5 5 5 5-5'/></svg>");background-repeat:no-repeat;background-position:right 14px center}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{color:#7c879b}
+:root[data-theme="dark"] .btn.ghost,
+:root[data-theme="dark"] .sbtn{background:#1a202c;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+:root[data-theme="dark"] .btn.ghost:hover,
+:root[data-theme="dark"] .sbtn:hover:enabled{color:#7ab8ff;box-shadow:inset 0 0 0 1px var(--blue)}
+:root[data-theme="dark"] .sbtn.pri{background:var(--blue);color:#fff;box-shadow:none}
+:root[data-theme="dark"] .sbtn.pri:hover:enabled{background:var(--blue-d);color:#fff}
+:root[data-theme="dark"] .sbtn.dng-btn{color:#ff8f88;box-shadow:inset 0 0 0 1px rgba(242,114,106,.45)}
+:root[data-theme="dark"] .sbtn.dng-btn:hover:enabled{background:var(--red-t);color:#ffb0ab;box-shadow:inset 0 0 0 1px var(--red)}
+:root[data-theme="dark"] .chip{background:var(--amber-t);color:#ffcb6b}
+:root[data-theme="dark"] .chip.c1{background:#162d4d;color:#8cc4ff}
+:root[data-theme="dark"] .chip.c2{background:var(--green-t);color:#6de4a9}
+:root[data-theme="dark"] .lf-reveal{background:var(--green-t);color:#9bf0c5;border-left-color:var(--green)}
+:root[data-theme="dark"] .admin-contact{background:#16243a;color:#dce6f5;border-left-color:var(--blue)}
+:root[data-theme="dark"] .admin-contact.legacy{background:#1d2432;color:var(--mute);border-left-color:var(--line-2)}
+:root[data-theme="dark"] .inline-link{color:#7ab8ff}
+:root[data-theme="dark"] .inline-link:hover{color:#fff}
+:root[data-theme="dark"] .none a{color:#7ab8ff}
+:root[data-theme="dark"] .card-err{color:#ff8f88}
+:root[data-theme="dark"] .band .btn{background:#fff;color:#14161c}
+:root[data-theme="dark"] .band .btn:hover{background:var(--blue);color:#fff}
+@media (hover:hover) and (pointer:fine){
+  :root[data-theme="dark"] .item:hover{box-shadow:0 16px 32px -18px rgba(0,0,0,.7),0 4px 12px -6px rgba(0,0,0,.45)}
+}

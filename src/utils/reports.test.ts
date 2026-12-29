@@ -9,13 +9,16 @@ import {
   filterAndSortReports,
   findDuplicateReport,
   generateReportId,
+  isValidEmail,
   isValidReportId,
   label,
   score,
   validateReportInput,
   type GreenFixReport,
 } from './reports';
-import { ADMIN_UID, isAdminUser } from '../config/admin';
+import { ADMIN_UIDS, isAdminUser } from '../config/admin';
+
+const samplePhoto = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
 
 const baseTime = 1735400000000;
 
@@ -115,7 +118,50 @@ test('findDuplicateReport matches open reports case-insensitively', () => {
   );
 });
 
-test('validateReportInput enforces blueprint rules', () => {
+test('validateReportInput enforces blueprint rules including contact and photo', () => {
+  assert.equal(isValidEmail('student@mitaoe.ac.in'), true);
+  assert.equal(isValidEmail('not-an-email'), false);
+  assert.equal(isValidEmail('a@b'), false);
+
+  assert.equal(
+    validateReportInput({
+      type: 'Water leak',
+      custom: '',
+      urgency: 2,
+      place: 'Block B',
+      note: '',
+      photo: samplePhoto,
+      reporterName: '   ',
+      reporterEmail: 'student@mitaoe.ac.in',
+    }).ok,
+    false,
+  );
+  assert.equal(
+    validateReportInput({
+      type: 'Water leak',
+      custom: '',
+      urgency: 2,
+      place: 'Block B',
+      note: '',
+      photo: samplePhoto,
+      reporterName: 'Asha',
+      reporterEmail: 'bad-email',
+    }).ok,
+    false,
+  );
+  assert.equal(
+    validateReportInput({
+      type: 'Water leak',
+      custom: '',
+      urgency: 2,
+      place: 'Block B',
+      note: '',
+      photo: '',
+      reporterName: 'Asha',
+      reporterEmail: 'asha@mitaoe.ac.in',
+    }).ok,
+    false,
+  );
   assert.equal(
     validateReportInput({
       type: 'Other',
@@ -123,6 +169,9 @@ test('validateReportInput enforces blueprint rules', () => {
       urgency: 1,
       place: 'Gate 1',
       note: '',
+      photo: samplePhoto,
+      reporterName: 'Asha',
+      reporterEmail: 'asha@mitaoe.ac.in',
     }).ok,
     false,
   );
@@ -133,6 +182,9 @@ test('validateReportInput enforces blueprint rules', () => {
       urgency: 2,
       place: '  ',
       note: '',
+      photo: samplePhoto,
+      reporterName: 'Asha',
+      reporterEmail: 'asha@mitaoe.ac.in',
     }).ok,
     false,
   );
@@ -142,11 +194,17 @@ test('validateReportInput enforces blueprint rules', () => {
     urgency: 3,
     place: 'Block B',
     note: 'Flooding hallway',
+    photo: samplePhoto,
+    reporterName: '  Asha Kulkarni ',
+    reporterEmail: '  asha@mitaoe.ac.in ',
   });
   assert.equal(okRes.ok, true);
   if (okRes.ok) {
     assert.equal(okRes.data.custom, 'Broken tap');
     assert.equal(okRes.data.urgency, 3);
+    assert.equal(okRes.data.reporterName, 'Asha Kulkarni');
+    assert.equal(okRes.data.reporterEmail, 'asha@mitaoe.ac.in');
+    assert.equal(okRes.data.photo, samplePhoto);
   }
 });
 
@@ -182,15 +240,18 @@ test('buildCsv quotes cells, neutralizes formulas, and omits reporter PII', () =
   assert.ok(csv.includes('"Block ""A"""'));
 });
 
-test('isAdminUser grants rights only to non-anonymous ADMIN_UID', () => {
-  assert.equal(
-    isAdminUser({ uid: ADMIN_UID, email: '202601120034@mitaoe.ac.in', isAnonymous: false }),
-    true,
-  );
-  assert.equal(
-    isAdminUser({ uid: ADMIN_UID, email: '202601120034@mitaoe.ac.in', isAnonymous: true }),
-    false,
-  );
+test('isAdminUser grants rights only to the two non-anonymous ADMIN_UIDS', () => {
+  assert.equal(ADMIN_UIDS.length, 2);
+  for (const uid of ADMIN_UIDS) {
+    assert.equal(
+      isAdminUser({ uid, email: 'admin@example.com', isAnonymous: false }),
+      true,
+    );
+    assert.equal(
+      isAdminUser({ uid, email: 'admin@example.com', isAnonymous: true }),
+      false,
+    );
+  }
   assert.equal(
     isAdminUser({ uid: 'some-other-uid', email: '202601120034@mitaoe.ac.in', isAnonymous: false }),
     false,

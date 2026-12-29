@@ -1,8 +1,9 @@
-export const ADMIN_EMAIL = '202601120034@mitaoe.ac.in';
-
-// Replace with the Firebase Auth UID of the 202601120034@mitaoe.ac.in account
-// after creating it in Firebase Console -> Authentication -> Users.
-export const ADMIN_UID = 'IR9PuuQKVFh5zl6GFcsloKHzFUH3';
+// Admin rights are granted exclusively to these non-anonymous Firebase Auth UIDs.
+// Mirrors the allowlist inside firestore.rules (isAdmin()).
+export const ADMIN_UIDS = [
+  'IR9PuuQKVFh5zl6GFcsloKHzFUH3',
+  'di290YnlT0hxJPmK3y17pwY1qLq1',
+] as const;
 
 export interface AuthIdentity {
   uid?: string | null;
@@ -14,5 +15,5 @@ export function isAdminUser(user: AuthIdentity | null | undefined): boolean {
   if (!user || user.isAnonymous || !user.uid) {
     return false;
   }
-  return user.uid === ADMIN_UID;
+  return (ADMIN_UIDS as readonly string[]).includes(user.uid);
 }

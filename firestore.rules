@@ -20,11 +20,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Admin rights granted ONLY to the configured ADMIN_UID (no email_verified required)
+    // Admin rights granted ONLY to the two configured admin UIDs (no email_verified required)
     function isAdmin() {
       return isSignedIn()
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
-        && request.auth.uid == 'IR9PuuQKVFh5zl6GFcsloKHzFUH3';
+        && request.auth.uid in [
+          'IR9PuuQKVFh5zl6GFcsloKHzFUH3',
+          'di290YnlT0hxJPmK3y17pwY1qLq1'
+        ];
     }
 
     function isValidId(id) {
@@ -37,6 +40,13 @@ service cloud.firestore {
 
     function isValidSha256Hex(h) {
       return h is string && h.size() == 64 && h.matches('^[0-9a-f]{64}$');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 120
+        && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
     }
 
     function isOwnVoteId(voteId) {
@@ -68,13 +78,14 @@ service cloud.firestore {
         );
     }
 
-    // Strict schema blueprint matching firebase-blueprint.json verbatim (no PII fields)
+    // Strict schema blueprint matching firebase-blueprint.json verbatim (no reporter PII fields)
+    // `photo` is optional here so legacy reports without photos continue working on read/update.
     function isValidReport(data) {
       return data.keys().hasAll([
           'id', 'type', 'custom', 'place', 'note', 'urgency', 'status', 'votes', 'time', 'done'
         ])
         && data.keys().hasOnly([
-          'id', 'type', 'custom', 'place', 'note', 'urgency', 'status', 'votes', 'time', 'done'
+          'id', 'type', 'custom', 'place', 'note', 'photo', 'urgency', 'status', 'votes', 'time', 'done'
         ])
         && isValidReportId(data.id)
         && data.type is string && isValidCategory(data.type)
@@ -82,11 +93,21 @@ service cloud.firestore {
         && (data.type != 'Other' || data.custom.size() >= 1)
         && data.place is string && data.place.size() >= 1 && data.place.size() <= 80
         && data.note is string && data.note.size() <= 300
+        && (!('photo' in data) || isValidPhoto(data.photo))
         && data.urgency is int && data.urgency in [1, 2, 3]
         && data.status is int && data.status in [0, 1, 2]
         && data.votes is int && data.votes >= 0
         && data.time is int && data.time > 0
         && data.done is int && data.done >= 0;
+    }
+
+    function isValidReportContact(data) {
+      return data.keys().hasAll(['reportId', 'name', 'email', 'resolvedEmailSent'])
+        && data.keys().hasOnly(['reportId', 'name', 'email', 'resolvedEmailSent'])
+        && isValidReportId(data.reportId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidEmail(data.email)
+        && data.resolvedEmailSent is bool;
     }
 
     function isValidVote(data) {
@@ -170,29 +191,61 @@ service cloud.firestore {
 
     // ============ Reports Collection ============
     match /reports/{reportId} {
-      // Public read access (no PII stored in report documents)
+      // Public read access (no reporter name, email, or UID stored in report documents)
       allow get: if isValidReportId(reportId);
       allow list: if resource.data.status in [0, 1, 2];
 
-      // Authenticated users (including anonymous sessions) can create valid reports
+      // New reports require a compressed non-empty photo and an atomic private contact doc
       allow create: if isSignedIn()
         && isValidReportId(reportId)
         && isValidReport(incoming())
         && incoming().id == reportId
+        && ('photo' in incoming())
+        && incoming().photo != ''
         && incoming().status == 0
         && incoming().votes == 0
         && incoming().done == 0
-        && isValidEpochNow(incoming().time);
+        && isValidEpochNow(incoming().time)
+        && existsAfter(/databases/$(database)/documents/reportContacts/$(reportId));
 
-      // Action-based update: atomic +1 vote (anonymous or admin) OR admin step transition
+      // Action-based update: atomic +1 vote OR admin step transition (photo immutable if present)
       allow update: if isSignedIn()
         && isValidReportId(reportId)
         && isValidReport(incoming())
         && incoming().id == existing().id
         && incoming().time == existing().time
+        && (
+          (!('photo' in existing()) && !('photo' in incoming()))
+          || (('photo' in existing()) && ('photo' in incoming()) && incoming().photo == existing().photo)
+        )
         && (isVoteAction(reportId) || isAdminStatusAction());
 
-      // Only admin can delete reports
+      // Only admins can delete reports
+      allow delete: if isAdmin() && isValidReportId(reportId);
+    }
+
+    // ============ Private Report Contacts (admin-only read/update/delete) ============
+    match /reportContacts/{reportId} {
+      allow get: if isAdmin() && isValidReportId(reportId);
+      allow list: if isAdmin();
+
+      // Created atomically alongside the matching /reports/{reportId} doc
+      allow create: if isSignedIn()
+        && isValidReportId(reportId)
+        && isValidReportContact(incoming())
+        && incoming().reportId == reportId
+        && incoming().resolvedEmailSent == false
+        && !exists(/databases/$(database)/documents/reports/$(reportId))
+        && existsAfter(/databases/$(database)/documents/reports/$(reportId));
+
+      // Only admins can flip resolvedEmailSent from false -> true (never tamper with name/email or reset)
+      allow update: if isAdmin()
+        && isValidReportId(reportId)
+        && isValidReportContact(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['resolvedEmailSent'])
+        && existing().resolvedEmailSent == false
+        && incoming().resolvedEmailSent == true;
+
       allow delete: if isAdmin() && isValidReportId(reportId);
     }
 
@@ -226,7 +279,7 @@ service cloud.firestore {
       allow get: if isValidReportId(itemId);
       allow list: if resource.data.status in [0, 1];
 
-      // Anonymous or signed-in users can post valid Lost or Found items
+      // Silent session or signed-in users can post valid Lost or Found items
       allow create: if isSignedIn()
         && isValidReportId(itemId)
         && isValidLostFoundItem(incoming())
@@ -239,7 +292,7 @@ service cloud.firestore {
           || existsAfter(/databases/$(database)/documents/lostFoundSecrets/$(itemId))
         );
 
-      // Only admin can mark an item Returned (0 -> 1)
+      // Only admins can mark an item Returned (0 -> 1)
       allow update: if isAdmin()
         && isValidReportId(itemId)
         && isValidLostFoundItem(incoming())
@@ -251,7 +304,7 @@ service cloud.firestore {
         && incoming().done >= existing().time
         && isValidEpochNow(incoming().done);
 
-      // Only admin can delete items
+      // Only admins can delete items
       allow delete: if isAdmin() && isValidReportId(itemId);
     }
 
